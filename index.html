@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventario TI — Control por Código de Barras</title>
+  <!-- Librerías para Generar y Escanear Códigos de Barras -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* Cards & Inputs */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; margin-bottom: 20px; }
+    h1, h2, h3 { margin-bottom: 12px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1120; color: var(--text); font-size: 0.95rem;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    /* Botones */
+    button {
+      background: var(--primary); color: #fff; border: none; padding: 10px 18px;
+      border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    button.success { background: var(--success); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Navegación */
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Métricas */
+    .stat-box { background: var(--card); border: 1px solid var(--border); padding: 14px; border-radius: 10px; text-align: center; }
+    .stat-box span { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .stat-box strong { display: block; font-size: 1.6rem; margin-top: 4px; color: #60a5fa; }
+
+    /* Etiqueta de Código de Barras */
+    .barcode-box {
+      background: #ffffff; color: #000; padding: 16px; border-radius: 10px;
+      text-align: center; max-width: 320px; margin: 16px auto;
+    }
+    .barcode-box .meta { font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #1e293b; }
+    .barcode-box svg { max-width: 100%; height: auto; }
+
+    /* Tabla */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); background: #0b1120; }
+    .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 600; background: #1d4ed8; }
+
+    /* Escáner */
+    #reader { width: 100%; max-width: 460px; margin: 0 auto 16px; border-radius: 10px; overflow: hidden; }
+    .hidden { display: none !important; }
+    .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; }
+    .msg.error { background: rgba(239,68,68,0.2); border: 1px solid var(--danger); color: #fca5a5; }
+    .msg.ok { background: rgba(16,185,129,0.2); border: 1px solid var(--success); color: #6ee7b7; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="view-login" class="card" style="max-width: 420px; margin: 70px auto;">
+    <h2>Inventario Sistemas TI</h2>
+    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">Inicia sesión para gestionar y escanear hardware.</p>
+    <div id="login-msg"></div>
+    <div style="margin-bottom: 12px;">
+      <label>Correo electrónico</label>
+      <input type="email" id="login-email" placeholder="sistemas@empresa.com" />
+    </div>
+    <div style="margin-bottom: 16px;">
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" />
+    </div>
+    <button id="btn-login" style="width: 100%;" onclick="iniciarSesion()">Entrar</button>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL -->
+  <div id="view-app" class="hidden">
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0;">Inventario de Hardware TI</h1>
+        <small id="user-info" style="color: var(--muted);"></small>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="secondary" onclick="descargarExcel()">Exportar Excel</button>
+        <button class="secondary" onclick="cerrarSesion()">Salir</button>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="cambiarTab('escanear', this)">Escanear Código</button>
+      <button class="tab-btn" onclick="cambiarTab('registrar', this)">Registrar Equipo</button>
+      <button class="tab-btn" onclick="cambiarTab('inventario', this)">Base de Datos</button>
+    </div>
+
+    <!-- TAB 1: ESCÁNER DE CÓDIGOS DE BARRAS -->
+    <div id="tab-escanear" class="card">
+      <h2>Escanear o Buscar Componente</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
+        Usa la cámara de tu celular/laptop, conecta un lector USB o escribe el código (ej. <b>TEC-01</b>, <b>MOU-01</b>).
+      </p>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+        <input type="text" id="input-codigo-buscar" placeholder="Escanea o escribe el código aquí (ej. TEC-01)..." style="flex:1; min-width:220px;" onkeydown="if(event.key==='Enter') buscarCodigoManual()" />
+        <button onclick="buscarCodigoManual()">Buscar</button>
+        <button class="secondary" id="btn-camara" onclick="toggleCamara()">Activar Cámara</button>
+      </div>
+
+      <!-- Contenedor cámara html5-qrcode -->
+      <div id="reader" class="hidden"></div>
+      <div id="scan-msg"></div>
+
+      <!-- Tarjeta de Resultado al Escanear -->
+      <div id="resultado-escaneo" class="hidden" style="border-top:1px solid var(--border); padding-top:18px; margin-top:14px;">
+        <div class="grid-2">
+          <div>
+            <h3 id="res-titulo" style="color:#60a5fa;"></h3>
+            <p style="margin-bottom:8px;"><strong>Marca / Modelo:</strong> <span id="res-marca-modelo"></span></p>
+            <p style="margin-bottom:8px;"><strong>N° de Serie:</strong> <span id="res-serie"></span></p>
+            <p style="margin-bottom:8px;"><strong>Estado:</strong> <span id="res-estado" class="badge"></span></p>
+            <p style="margin-bottom:8px;"><strong>Ubicación:</strong> <span id="res-ubicacion"></span></p>
+            <p style="margin-bottom:8px;"><strong>Asignado a:</strong> <span id="res-asignado"></span></p>
+            <p style="margin-bottom:8px;"><strong>Observaciones:</strong> <span id="res-obs"></span></p>
+            <p style="font-size:0.8rem; color:var(--muted);">Registrado: <span id="res-fecha"></span></p>
+          </div>
+          <div>
+            <div class="barcode-box" id="print-area-scan">
+              <div class="meta" id="lbl-scan-meta">INVENTARIO TI</div>
+              <svg id="svg-barcode-scan"></svg>
+            </div>
+            <div style="text-align:center;">
+              <button class="secondary" onclick="imprimirEtiqueta('print-area-scan')">Imprimir Etiqueta</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: REGISTRAR NUEVO HARDWARE -->
+    <div id="tab-registrar" class="card hidden">
+      <h2>Alta de Hardware y Generación de Código</h2>
+      <div id="reg-msg"></div>
+      <div class="grid-2">
+        <div>
+          <label>Categoría (Define hoja y prefijo)*</label>
+          <select id="reg-categoria">
+            <option value="Teclados">Teclado (TEC-XX)</option>
+            <option value="Mouse">Mouse (MOU-XX)</option>
+            <option value="Impresoras">Impresora (IMP-XX)</option>
+            <option value="Monitores">Monitor (MON-XX)</option>
+          </select>
+        </div>
+        <div>
+          <label>Estado*</label>
+          <select id="reg-estado">
+            <option value="Activo">Activo (En uso)</option>
+            <option value="En almacén">En almacén (Stock TI)</option>
+            <option value="En reparación">En reparación</option>
+            <option value="Baja">Baja</option>
+          </select>
+        </div>
+        <div>
+          <label>Marca*</label>
+          <input type="text" id="reg-marca" placeholder="Ej. Logitech, Dell, HP, Epson" />
+        </div>
+        <div>
+          <label>Modelo*</label>
+          <input type="text" id="reg-modelo" placeholder="Ej. K120, LaserJet Pro M404" />
+        </div>
+        <div>
+          <label>Número de Serie</label>
+          <input type="text" id="reg-serie" placeholder="S/N o serie del fabricante" />
+        </div>
+        <div>
+          <label>Ubicación / Área</label>
+          <input type="text" id="reg-ubicacion" placeholder="Ej. Contabilidad, Piso 2, Site TI" />
+        </div>
+        <div>
+          <label>Asignado a (Usuario)</label>
+          <input type="text" id="reg-asignado" placeholder="Ej. María López / Stock" />
+        </div>
+        <div>
+          <label>Foto de evidencia (Opcional)</label>
+          <input type="file" id="reg-foto" accept="image/*" />
+        </div>
+      </div>
+      <div style="margin-top: 12px;">
+        <label>Observaciones</label>
+        <textarea id="reg-obs" rows="2" placeholder="Detalles adicionales, estado físico, incluye cables..."></textarea>
+      </div>
+      <div style="margin-top: 16px;">
+        <button id="btn-registrar" class="success" onclick="guardarEquipo()">Guardar y Generar Código de Barras</button>
+      </div>
+
+      <!-- Etiqueta recién generada -->
+      <div id="etiqueta-nueva" class="hidden" style="margin-top:20px; border-top:1px solid var(--border); padding-top:16px; text-align:center;">
+        <h3 style="color:#6ee7b7;">¡Código Generado!</h3>
+        <div class="barcode-box" id="print-area-new">
+          <div class="meta" id="lbl-new-meta"></div>
+          <svg id="svg-barcode-new"></svg>
+        </div>
+        <button onclick="imprimirEtiqueta('print-area-new')">Imprimir Etiqueta Adhesiva</button>
+      </div>
+    </div>
+
+    <!-- TAB 3: TABLA GENERAL POR CATEGORÍAS -->
+    <div id="tab-inventario" class="card hidden">
+      <div class="grid-4">
+        <div class="stat-box"><span>Total Equipos</span><strong id="st-total">0</strong></div>
+        <div class="stat-box"><span>Teclados (TEC)</span><strong id="st-tec">0</strong></div>
+        <div class="stat-box"><span>Mouse (MOU)</span><strong id="st-mou">0</strong></div>
+        <div class="stat-box"><span>Impresoras (IMP)</span><strong id="st-imp">0</strong></div>
+        <div class="stat-box"><span>Monitores (MON)</span><strong id="st-mon">0</strong></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <select id="filtro-categoria" style="max-width:240px;" onchange="cargarInventario()">
+          <option value="Todas">Todas las Hojas</option>
+          <option value="Teclados">Teclados</option>
+          <option value="Mouse">Mouse</option>
+          <option value="Impresoras">Impresoras</option>
+          <option value="Monitores">Monitores</option>
+        </select>
+        <button class="secondary" onclick="cargarInventario()">Actualizar Lista</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Categoría</th>
+              <th>Marca / Modelo</th>
+              <th>Serie</th>
+              <th>Estado</th>
+              <th>Ubicación</th>
+              <th>Asignado a</th>
+              <th>Etiqueta</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-body">
+            <tr><td colspan="8" style="text-align:center; color:var(--muted);">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // PEGA AQUÍ LA URL DE IMPLEMENTACIÓN DE TU WEB APP DE GOOGLE APPS SCRIPT
+  // =========================================================================
+  const API_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT_EXEC';
+
+  let sesion = JSON.parse(localStorage.getItem('inv_ti_sesion') || 'null');
+  let html5QrCode = null;
+  let camaraActiva = false;
+
+  // Inicializar vista si ya hay sesión guardada
+  if (sesion && sesion.token) mostrarApp();
+
+  async function api(payload) {
+    if (sesion && sesion.token) payload.token = sesion.token;
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita bloqueo CORS preflight en Apps Script
+      body: JSON.stringify(payload)
+    });
+    return await resp.json();
+  }
+
+  function alerta(idContenedor, texto, tipo = 'error') {
+    const el = document.getElementById(idContenedor);
+    el.innerHTML = texto ? `<div class="msg ${tipo}">${texto}</div>` : '';
+  }
+
+  // ── LOGIN ────────────────────────────────────────────────────
+  async function iniciarSesion() {
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-pass').value.trim();
+    const btn = document.getElementById('btn-login');
+
+    btn.disabled = true;
+    alerta('login-msg', '');
+
+    try {
+      const r = await api({ action: 'login', email, password });
+      if (!r.ok) return alerta('login-msg', r.error);
+      sesion = r;
+      localStorage.setItem('inv_ti_sesion', JSON.stringify(sesion));
+      mostrarApp();
+    } catch (e) {
+      alerta('login-msg', 'Error de conexión con Apps Script. Verifica tu API_URL.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function mostrarApp() {
+    document.getElementById('view-login').classList.add('hidden');
+    document.getElementById('view-app').classList.remove('hidden');
+    document.getElementById('user-info').textContent = `${sesion.nombre} (${sesion.rol.toUpperCase()})`;
+  }
+
+  function cerrarSesion() {
+    detenerCamara();
+    localStorage.removeItem('inv_ti_sesion');
+    sesion = null;
+    location.reload();
+  }
+
+  function cambiarTab(nombre, btnEl) {
+    ['escanear', 'registrar', 'inventario'].forEach(t => {
+      document.getElementById('tab-' + t).classList.toggle('hidden', t !== nombre);
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+
+    if (nombre !== 'escanear') detenerCamara();
+    if (nombre === 'inventario') cargarInventario();
+  }
+
+  // ── GENERADOR DE CÓDIGO DE BARRAS (CODE 128) ─────────────────
+  function renderBarcode(svgId, codigo, textoSuperior, metaId) {
+    document.getElementById(metaId).textContent = textoSuperior;
+    JsBarcode('#' + svgId, codigo, {
+      format: 'CODE128',
+      lineColor: '#000000',
+      width: 2.2,
+      height: 55,
+      displayValue: true,
+      fontSize: 16,
+      fontOptions: 'bold',
+      margin: 8
+    });
+  }
+
+  function imprimirEtiqueta(idContenedor) {
+    const contenido = document.getElementById(idContenedor).innerHTML;
+    const ventana = window.open('', '_blank', 'width=420,height=320');
+    ventana.document.write(`
+      <html><head><title>Imprimir Etiqueta</title>
+      <style>
+        body { font-family: Arial, sans-serif; text-align: center; padding: 15px; }
+        .meta { font-size: 12px; font-weight: bold; margin-bottom: 4px; }
+        svg { max-width: 100%; height: auto; }
+      </style></head>
+      <body onload="window.print(); window.close();">${contenido}</body></html>
+    `);
+    ventana.document.close();
+  }
+
+  // ── REGISTRAR HARDWARE ───────────────────────────────────────
+  async function guardarEquipo() {
+    const btn = document.getElementById('btn-registrar');
+    alerta('reg-msg', '');
+    document.getElementById('etiqueta-nueva').classList.add('hidden');
+
+    const fileInput = document.getElementById('reg-foto');
+    let fotoBase64 = '';
+    if (fileInput.files[0]) {
+      fotoBase64 = await comprimirImagen(fileInput.files[0]);
+    }
+
+    const payload = {
+      action:        'registrar',
+      categoria:     document.getElementById('reg-categoria').value,
+      estado:        document.getElementById('reg-estado').value,
+      marca:         document.getElementById('reg-marca').value,
+      modelo:        document.getElementById('reg-modelo').value,
+      numero_serie:  document.getElementById('reg-serie').value,
+      ubicacion:     document.getElementById('reg-ubicacion').value,
+      asignado_a:    document.getElementById('reg-asignado').value,
+      observaciones: document.getElementById('reg-obs').value,
+      foto:          fotoBase64
+    };
+
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    try {
+      const r = await api(payload);
+      if (!r.ok) return alerta('reg-msg', r.error);
+
+      alerta('reg-msg', r.mensaje, 'ok');
+      const eq = r.equipo;
+      document.getElementById('etiqueta-nueva').classList.remove('hidden');
+      renderBarcode('svg-barcode-new', eq.codigo, `SISTEMAS TI • ${eq.categoria.toUpperCase()} (${eq.marca})`, 'lbl-new-meta');
+
+      // Limpiar campos principales para siguiente captura rápida
+      document.getElementById('reg-serie').value = '';
+      document.getElementById('reg-obs').value = '';
+      fileInput.value = '';
+    } catch (e) {
+      alerta('reg-msg', 'Error de red al guardar.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Guardar y Generar Código de Barras';
+    }
+  }
+
+  // ── ESCÁNER CON CÁMARA Y BÚSQUEDA ────────────────────────────
+  function toggleCamara() {
+    if (camaraActiva) {
+      detenerCamara();
+    } else {
+      iniciarCamara();
+    }
+  }
+
+  function iniciarCamara() {
+    const readerEl = document.getElementById('reader');
+    readerEl.classList.remove('hidden');
+    document.getElementById('btn-camara').textContent = 'Detener Cámara';
+
+    html5QrCode = new Html5Qrcode('reader');
+    html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 280, height: 120 } },
+      (decodedText) => {
+        document.getElementById('input-codigo-buscar').value = decodedText;
+        detenerCamara();
+        consultarCodigo(decodedText);
+      },
+      () => {}
+    ).then(() => {
+      camaraActiva = true;
+    }).catch(err => {
+      alerta('scan-msg', 'No se pudo acceder a la cámara. Verifica permisos HTTPS/navegador.');
+      readerEl.classList.add('hidden');
+      document.getElementById('btn-camara').textContent = 'Activar Cámara';
+    });
+  }
+
+  function detenerCamara() {
+    if (html5QrCode && camaraActiva) {
+      html5QrCode.stop().then(() => {
+        html5QrCode.clear();
+        camaraActiva = false;
+      }).catch(() => {});
+    }
+    document.getElementById('reader').classList.add('hidden');
+    document.getElementById('btn-camara').textContent = 'Activar Cámara';
+  }
+
+  function buscarCodigoManual() {
+    const cod = document.getElementById('input-codigo-buscar').value.trim();
+    consultarCodigo(cod);
+  }
+
+  async function consultarCodigo(codigo) {
+    if (!codigo) return;
+    alerta('scan-msg', 'Buscando componente...', 'ok');
+    document.getElementById('resultado-escaneo').classList.add('hidden');
+
+    try {
+      const r = await api({ action: 'buscar', codigo });
+      if (!r.ok) return alerta('scan-msg', r.error, 'error');
+
+      alerta('scan-msg', '');
+      mostrarDetalleEquipo(r.equipo);
+    } catch (e) {
+      alerta('scan-msg', 'Error al consultar la base de datos.');
+    }
+  }
+
+  function mostrarDetalleEquipo(eq) {
+    document.getElementById('resultado-escaneo').classList.remove('hidden');
+    document.getElementById('res-titulo').textContent = `${eq.codigo} — ${eq.categoria}`;
+    document.getElementById('res-marca-modelo').textContent = `${eq.marca} ${eq.modelo}`;
+    document.getElementById('res-serie').textContent = eq.numero_serie;
+    document.getElementById('res-estado').textContent = eq.estado;
+    document.getElementById('res-ubicacion').textContent = eq.ubicacion;
+    document.getElementById('res-asignado').textContent = eq.asignado_a;
+    document.getElementById('res-obs').textContent = eq.observaciones || '—';
+    document.getElementById('res-fecha').textContent = `${eq.fecha_registro} por ${eq.registrado_por}`;
+
+    renderBarcode('svg-barcode-scan', eq.codigo, `SISTEMAS TI • ${eq.marca} ${eq.modelo}`, 'lbl-scan-meta');
+  }
+
+  // ── TABLA GENERAL E IMPRESIÓN DESDE LISTA ────────────────────
+  async function cargarInventario() {
+    const categoria = document.getElementById('filtro-categoria').value;
+    const tbody = document.getElementById('tabla-body');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Cargando inventario...</td></tr>';
+
+    try {
+      const r = await api({ action: 'listar', categoria });
+      if (!r.ok) return;
+
+      document.getElementById('st-total').textContent = r.resumen.Total;
+      document.getElementById('st-tec').textContent   = r.resumen.Teclados;
+      document.getElementById('st-mou').textContent   = r.resumen.Mouse;
+      document.getElementById('st-imp').textContent   = r.resumen.Impresoras;
+      document.getElementById('st-mon').textContent   = r.resumen.Monitores;
+
+      if (!r.equipos.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--muted);">No hay equipos registrados aún.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = r.equipos.map(eq => `
+        <tr>
+          <td><strong>${eq.codigo}</strong></td>
+          <td>${eq.categoria}</td>
+          <td>${eq.marca} ${eq.modelo}</td>
+          <td>${eq.numero_serie}</td>
+          <td><span class="badge">${eq.estado}</span></td>
+          <td>${eq.ubicacion}</td>
+          <td>${eq.asignado_a}</td>
+          <td><button class="secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="verDesdeTabla('${eq.codigo}')">Ver / Imprimir</button></td>
+        </tr>
+      `).join('');
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#fca5a5;">Error al cargar datos.</td></tr>';
+    }
+  }
+
+  function verDesdeTabla(codigo) {
+    document.querySelectorAll('.tab-btn')[0].click();
+    document.getElementById('input-codigo-buscar').value = codigo;
+    consultarCodigo(codigo);
+  }
+
+  async function descargarExcel() {
+    const r = await api({ action: 'export' });
+    if (!r.ok) return alert(r.error);
+    window.open(r.url, '_blank');
+  }
+
+  // Compresión ligera de foto antes de enviar en Base64 a Drive
+  function comprimirImagen(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 900;
+          let w = img.width, h = img.height;
+          if (w > max) { h *= max / w; w = max; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+</script>
+</body>
+</html>
