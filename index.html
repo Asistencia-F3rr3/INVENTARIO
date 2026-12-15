@@ -3,532 +3,1145 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Escáner de Inventario TI</title>
+  <title>Grupo Ferrecorrecaminos — Inventario TI</title>
+  <!-- Librerías para Generar Imagen PNG de Código de Barras y Escanear con Cámara -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --danger: #ef4444;
+      --navy: #162d4c;
+      --navy-hover: #0f2138;
+      --orange: #ea580c;
+      --orange-hover: #d94e07;
+      --bg-page: #eef2f6;
+      --card-bg: #ffffff;
+      --box-bg: #f4f7fa;
+      --border: #dce3ec;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --success: #1f9d55;
+      --warning: #d97706;
+      --danger: #dc2626;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px; }
-    .container { max-width: 1050px; margin: 0 auto; }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 20px; }
-    h1, h2, h3 { margin-bottom: 10px; font-weight: 600; }
-    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      /* Fondo geométrico sutil estilo corporativo Ferrecorrecaminos */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23dce4ee' stroke-width='1'%3E%3Cpolygon points='0,0 160,90 90,210' fill='%23f8fafc' fill-opacity='0.55'/%3E%3Cpolygon points='160,90 320,0 260,190' fill='%23e2e8f0' fill-opacity='0.28'/%3E%3Cpolygon points='90,210 260,190 320,320 0,320' fill='%23ffffff' fill-opacity='0.4'/%3E%3C/g%3E%3C/svg%3E");
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    /* ── ENCABEZADO SUPERIOR ─────────────────────────────────── */
+    .header-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      padding: 14px 28px;
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-logo {
+      width: 66px;
+      height: 66px;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .brand-title-top {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.05;
+      letter-spacing: 0.4px;
+    }
+    .brand-title-main {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--orange);
+      line-height: 1.15;
+      letter-spacing: 0.3px;
+    }
+    .brand-subtitle {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #475569;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .user-label {
+      font-size: 0.88rem;
+      color: #1e293b;
+      font-weight: 500;
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ── CONTENEDOR Y PESTAÑAS ───────────────────────────────── */
+    .container {
+      max-width: 1220px;
+      margin: 24px auto;
+      padding: 0 24px 40px;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      border-bottom: 2px solid var(--navy);
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      position: relative;
+      transition: 0.18s;
+    }
+    .tab-btn:hover {
+      background: rgba(22, 45, 76, 0.07);
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      box-shadow: inset 0 -4px 0 var(--orange);
+    }
+    .tab-btn .icon-orange {
+      color: var(--orange);
+    }
+
+    /* ── LAYOUT PRINCIPAL (IZQUIERDA ESCÁNER / DERECHA RESUMEN) ─ */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .header-right {
+        align-items: flex-start;
+      }
+    }
+
+    /* ── TARJETAS ────────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 14px;
+    }
+
+    /* Resumen lateral derecho */
+    .summary-card {
+      padding: 16px 18px;
+      font-size: 0.9rem;
+      line-height: 1.8;
+      color: #334155;
+    }
+    .summary-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      align-items: center;
+    }
+    .summary-items span.sep {
+      color: #cbd5e1;
+    }
+    .summary-items strong {
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
+    /* ── INPUTS Y BOTONES ────────────────────────────────────── */
+    .scan-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     input, select, textarea {
-      width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border);
-      background: #0b1120; color: var(--text); font-size: 1rem;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.96rem;
+      transition: 0.15s;
     }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
-
-    button {
-      background: var(--primary); color: #fff; border: none; padding: 11px 18px;
-      border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; font-size: 0.95rem;
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(22, 45, 76, 0.12);
     }
-    button:hover { background: var(--primary-hover); }
-    button.secondary { background: #334155; }
-    button.secondary:hover { background: #475569; }
-    button.success { background: var(--success); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); }
-    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-
-    /* Ficha técnica del componente escaneado */
-    .ficha-header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    .scan-input {
+      flex: 1;
+      min-width: 220px;
+      border: 2px solid var(--navy);
+      font-size: 1rem;
     }
-    .codigo-pill {
-      font-size: 1.5rem; font-weight: 800; color: #60a5fa; background: rgba(59,130,246,0.15);
-      padding: 6px 16px; border-radius: 10px; border: 1px solid rgba(96,165,250,0.3);
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: 0.18s;
+      white-space: nowrap;
     }
-    .ficha-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-    .dato-box { background: #0b1120; border: 1px solid var(--border); padding: 12px 14px; border-radius: 10px; }
-    .dato-box span { display: block; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-    .dato-box strong { font-size: 1.05rem; color: var(--text); word-break: break-word; }
-
-    .barcode-preview {
-      background: #ffffff; padding: 12px; border-radius: 10px; text-align: center;
-      max-width: 300px; margin: 18px auto 0;
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
-    .barcode-preview img { width: 100%; height: auto; display: block; }
+    .btn-navy {
+      background: var(--navy);
+      color: #ffffff;
+    }
+    .btn-navy:hover {
+      background: var(--navy-hover);
+    }
+    .btn-orange {
+      background: var(--orange);
+      color: #ffffff;
+    }
+    .btn-orange:hover {
+      background: var(--orange-hover);
+    }
+    .btn-outline {
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid var(--border-strong);
+      font-weight: 600;
+      padding: 8px 14px;
+      font-size: 0.86rem;
+    }
+    .btn-outline:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
 
-    .badge { padding: 4px 10px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; display: inline-block; }
-    .badge.activo { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid var(--success); }
-    .badge.vacio { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid var(--warning); }
+    /* ── FICHA DE RESULTADO DEL COMPONENTE ───────────────────── */
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .result-heading {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
 
-    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .stat-box { background: #0b1120; border: 1px solid var(--border); padding: 14px; border-radius: 10px; text-align: center; }
-    .stat-box span { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; }
-    .stat-box strong { display: block; font-size: 1.5rem; margin-top: 4px; color: #60a5fa; }
+    .result-body {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 780px) {
+      .result-body {
+        grid-template-columns: 1fr;
+      }
+    }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
-    th { color: var(--muted); background: #0b1120; }
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .specs-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .spec-box {
+      background: var(--box-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .spec-box.full {
+      grid-column: 1 / -1;
+    }
+    .spec-label {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .spec-value {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-main);
+      word-break: break-word;
+    }
 
-    #reader { width: 100%; max-width: 480px; margin: 0 auto 16px; border-radius: 12px; overflow: hidden; }
+    /* Badges de Estado */
+    .status-pill {
+      display: inline-block;
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .status-activo {
+      background: var(--success);
+      color: #ffffff;
+    }
+    .status-pendiente {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+    .status-baja {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* Tarjeta derecha de etiqueta Código de Barras */
+    .barcode-panel {
+      border-left: 1px solid var(--border);
+      padding-left: 22px;
+    }
+    @media (max-width: 780px) {
+      .barcode-panel {
+        border-left: none;
+        border-top: 1px solid var(--border);
+        padding-left: 0;
+        padding-top: 18px;
+      }
+    }
+    .label-frame {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .label-frame img {
+      width: 100%;
+      max-width: 310px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .label-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ── TABLA DE BASE DE DATOS ──────────────────────────────── */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: var(--navy);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    th:first-child { border-radius: 8px 0 0 0; }
+    th:last-child { border-radius: 0 8px 0 0; }
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    /* ── PANTALLA DE LOGIN ───────────────────────────────────── */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 5px solid var(--orange);
+      border-radius: 14px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 12px 30px rgba(22, 45, 76, 0.1);
+      text-align: center;
+    }
+    .login-card img {
+      width: 95px;
+      height: 95px;
+      object-fit: contain;
+      margin-bottom: 10px;
+    }
+    .form-group {
+      text-align: left;
+      margin-bottom: 14px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 5px;
+    }
+
+    #reader {
+      width: 100%;
+      max-width: 460px;
+      margin: 16px auto 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid var(--navy);
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .msg.error { background: #fef2f2; border: 1px solid #fecaca; color: var(--danger); }
+    .msg.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+    .msg.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
     .hidden { display: none !important; }
-    .msg { padding: 11px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.92rem; }
-    .msg.error { background: rgba(239,68,68,0.2); border: 1px solid var(--danger); color: #fca5a5; }
-    .msg.ok { background: rgba(16,185,129,0.2); border: 1px solid var(--success); color: #6ee7b7; }
-    .msg.warn { background: rgba(245,158,11,0.18); border: 1px solid var(--warning); color: #fde68a; }
   </style>
 </head>
 <body>
-<div class="container">
 
-  <!-- LOGIN -->
-  <div id="view-login" class="card" style="max-width: 420px; margin: 70px auto;">
-    <h2>Inventario Sistemas TI</h2>
-    <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 16px;">Inicia sesión para escanear y consultar componentes.</p>
-    <div id="login-msg"></div>
-    <div style="margin-bottom: 12px;">
-      <label>Correo</label>
-      <input type="email" id="login-email" placeholder="sistemas@empresa.com" />
+  <!-- Respaldo SVG del emblema en caso de que "logo ferre.jpg" no esté en la misma carpeta -->
+  <script>
+    const FALLBACK_LOGO = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+        <rect width="120" height="120" rx="16" fill="#f8fafc" stroke="#cbd5e1"/>
+        <path d="M45 24 C65 20, 88 22, 92 32 C84 36, 75 33, 72 38 C85 39, 92 46, 80 56 L72 68 C85 68, 92 78, 78 88 M45 24 C58 27, 68 27, 62 34 C46 35, 34 38, 28 45 C42 45, 56 44, 58 52 L42 68 L22 104 L38 78 C52 64, 68 62, 78 68" fill="none" stroke="#1e3a8a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `);
+  </script>
+
+  <!-- ==================== VISTA LOGIN ==================== -->
+  <div id="view-login" class="login-wrapper">
+    <div class="login-card">
+      <img src="logo ferre.jpg" alt="Grupo Ferrecorrecaminos" onerror="this.onerror=null;this.src=FALLBACK_LOGO;" />
+      <div class="brand-title-top">GRUPO</div>
+      <div class="brand-title-main" style="margin-bottom:4px;">FERRECORRECAMINOS</div>
+      <div class="brand-subtitle" style="margin-bottom:20px;">ÁREA DE SISTEMAS — INVENTARIO TI</div>
+
+      <div id="login-msg" style="margin-bottom:12px;"></div>
+
+      <div class="form-group">
+        <label>Correo Institucional</label>
+        <input type="email" id="login-email" placeholder="soportec_1@ferrecorrecaminos.mx" />
+      </div>
+      <div class="form-group" style="margin-bottom:20px;">
+        <label>Contraseña</label>
+        <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()" />
+      </div>
+      <button id="btn-login" class="btn btn-navy" style="width:100%; padding:12px;" onclick="iniciarSesion()">
+        Iniciar Sesión
+      </button>
     </div>
-    <div style="margin-bottom: 16px;">
-      <label>Contraseña</label>
-      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()" />
-    </div>
-    <button id="btn-login" style="width: 100%;" onclick="iniciarSesion()">Entrar al Escáner</button>
   </div>
 
-  <!-- APP PRINCIPAL -->
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
   <div id="view-app" class="hidden">
-    <div class="topbar">
-      <div>
-        <h1 style="margin:0;">Escáner de Inventario TI</h1>
-        <small id="user-info" style="color: var(--muted);"></small>
+
+    <!-- Barra Superior Institucional -->
+    <header class="header-bar">
+      <div class="header-inner">
+        <div class="brand">
+          <img class="brand-logo" src="logo ferre.jpg" alt="Logo Ferrecorrecaminos" onerror="this.onerror=null;this.src=FALLBACK_LOGO;" />
+          <div>
+            <div class="brand-title-top">GRUPO</div>
+            <div class="brand-title-main">FERRECORRECAMINOS</div>
+            <div class="brand-subtitle">ÁREA DE SISTEMAS — INVENTARIO TI</div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="user-label" id="user-info">Soporte TI</div>
+          <div class="header-actions">
+            <button class="btn btn-outline" onclick="descargarExcel()">
+              <span>📊</span> Descargar Excel
+            </button>
+            <button class="btn btn-outline" onclick="cerrarSesion()">
+              <span>↪</span> Cerrar Sesión
+            </button>
+          </div>
+        </div>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button class="secondary" onclick="descargarExcel()">Descargar Excel</button>
-        <button class="secondary" onclick="cerrarSesion()">Salir</button>
-      </div>
-    </div>
+    </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" onclick="cambiarTab('escanear', this)">Escanear Componente</button>
-      <button class="tab-btn" onclick="cambiarTab('catalogo', this)">Códigos Cargados en Sheet</button>
-    </div>
+    <!-- Contenido -->
+    <main class="container">
 
-    <!-- VISTA 1: ESCÁNER Y CONSULTA DE DATOS -->
-    <div id="tab-escanear" class="card">
-      <h2>Escanear Código de Barras</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:14px;">
-        Escanea la etiqueta pegada al componente (<b>TEC-01</b>, <b>MOU-01</b>, <b>IMP-01</b>, <b>MON-01</b>) con la cámara o pistola USB para ver sus datos registrados en Google Sheets.
-      </p>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
-        <input type="text" id="input-codigo" placeholder="Listo para lector USB o escribe ej. TEC-01..." style="flex:1; min-width:220px;" autofocus onkeydown="if(event.key==='Enter') buscarManual()" />
-        <button onclick="buscarManual()">Consultar</button>
-        <button class="success" id="btn-camara" onclick="toggleCamara()">Escanear con Cámara</button>
+      <!-- Pestañas -->
+      <div class="tabs-bar">
+        <button class="tab-btn active" id="tabbtn-escanear" onclick="cambiarTab('escanear')">
+          <span class="icon-orange">[||||]</span> Escanear Componente
+        </button>
+        <button class="tab-btn" id="tabbtn-catalogo" onclick="cambiarTab('catalogo')">
+          <span>🗄</span> Base de Datos (Google Sheets)
+        </button>
       </div>
 
-      <div id="reader" class="hidden"></div>
-      <div id="scan-msg"></div>
+      <!-- TAB 1: ESCÁNER Y FICHA DEL COMPONENTE -->
+      <div id="tab-escanear" class="workspace-grid">
 
-      <!-- FICHA DE DATOS ARROJADOS POR LA BASE DE DATOS -->
-      <div id="ficha-componente" class="hidden" style="margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border);">
-        <div class="ficha-header">
-          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-            <span class="codigo-pill" id="f-codigo">TEC-01</span>
-            <div>
-              <div style="font-size:0.82rem; color:var(--muted); text-transform:uppercase;">Categoría</div>
-              <strong style="font-size:1.15rem;" id="f-categoria">Teclados</strong>
+        <!-- Columna Izquierda -->
+        <div>
+          <!-- Buscador / Escáner -->
+          <div class="card">
+            <div class="card-title">Escanear o Consultar Código de Barras</div>
+            <div class="scan-bar">
+              <input
+                type="text"
+                id="input-codigo"
+                class="scan-input"
+                placeholder="Escanea o escribe código: TEC-01"
+                autofocus
+                onkeydown="if(event.key==='Enter') buscarManual()"
+              />
+              <button class="btn btn-navy" onclick="buscarManual()">Consultar</button>
+              <button class="btn btn-orange" id="btn-camara" onclick="toggleCamara()">
+                <span>📷</span> Escanear con Cámara
+              </button>
+            </div>
+
+            <div id="reader" class="hidden"></div>
+            <div id="scan-msg"></div>
+          </div>
+
+          <!-- Tarjeta de Ficha del Componente -->
+          <div id="ficha-componente" class="card hidden">
+            <div class="result-header">
+              <div class="result-heading" id="f-titulo">CÓDIGO: TEC-01 • Teclado</div>
+              <button class="btn btn-outline" onclick="toggleEdicion()">✏️ Editar en Sheet</button>
+            </div>
+
+            <div id="aviso-vacio" class="msg warn hidden" style="margin-bottom:14px; margin-top:0;">
+              Este código ya está pre-cargado en Google Sheets, pero aún no tiene Marca/Modelo registrados. Puedes llenarlos en el Sheet o haciendo clic en <b>"Editar en Sheet"</b>.
+            </div>
+
+            <!-- Vista de Datos y Etiqueta -->
+            <div id="vista-datos" class="result-body">
+              <!-- Cuadrícula de Especificaciones -->
+              <div class="specs-grid">
+                <div class="spec-box">
+                  <span class="spec-label">Marca:</span>
+                  <div class="spec-value" id="f-marca">—</div>
+                </div>
+                <div class="spec-box">
+                  <span class="spec-label">Modelo:</span>
+                  <div class="spec-value" id="f-modelo">—</div>
+                </div>
+                <div class="spec-box">
+                  <span class="spec-label">Número de Serie:</span>
+                  <div class="spec-value" id="f-serie">—</div>
+                </div>
+                <div class="spec-box">
+                  <span class="spec-label">Estado:</span>
+                  <div><span id="f-estado" class="status-pill status-activo">Activo</span></div>
+                </div>
+                <div class="spec-box">
+                  <span class="spec-label">Ubicación:</span>
+                  <div class="spec-value" id="f-ubicacion">—</div>
+                </div>
+                <div class="spec-box">
+                  <span class="spec-label">Asignado a:</span>
+                  <div class="spec-value" id="f-asignado">—</div>
+                </div>
+                <div class="spec-box full">
+                  <span class="spec-label">Observaciones:</span>
+                  <div class="spec-value" id="f-obs" style="font-weight:500;">—</div>
+                </div>
+              </div>
+
+              <!-- Etiqueta PNG lista para descargar o imprimir -->
+              <div class="barcode-panel">
+                <div class="label-frame">
+                  <img id="f-barcode-png" alt="Etiqueta Código de Barras" />
+                </div>
+                <div class="label-actions">
+                  <button class="btn btn-outline" onclick="descargarEtiquetaActual()">
+                    ⬇ Descargar PNG
+                  </button>
+                  <button class="btn btn-outline" onclick="imprimirEtiquetaActual()">
+                    🖨 Imprimir Etiqueta
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Formulario de Edición Rápida -->
+            <div id="form-edicion" class="hidden" style="border-top:1px solid var(--border); padding-top:16px; margin-top:12px;">
+              <div class="specs-grid">
+                <div><label class="spec-label">Marca</label><input type="text" id="ed-marca" /></div>
+                <div><label class="spec-label">Modelo</label><input type="text" id="ed-modelo" /></div>
+                <div><label class="spec-label">Número de Serie</label><input type="text" id="ed-serie" /></div>
+                <div>
+                  <label class="spec-label">Estado</label>
+                  <select id="ed-estado">
+                    <option value="Activo">Activo</option>
+                    <option value="En almacén">En almacén</option>
+                    <option value="En reparación">En reparación</option>
+                    <option value="Sin asignar">Sin asignar</option>
+                    <option value="Baja">Baja</option>
+                  </select>
+                </div>
+                <div><label class="spec-label">Ubicación</label><input type="text" id="ed-ubicacion" /></div>
+                <div><label class="spec-label">Asignado a</label><input type="text" id="ed-asignado" /></div>
+                <div class="spec-box full" style="background:transparent; border:none; padding:0;">
+                  <label class="spec-label">Observaciones</label>
+                  <textarea id="ed-obs" rows="2"></textarea>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:14px;">
+                <button class="btn btn-navy" id="btn-guardar-ed" onclick="guardarEdicion()">Guardar Cambios</button>
+                <button class="btn btn-outline" onclick="toggleEdicion()">Cancelar</button>
+              </div>
             </div>
           </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span id="f-estado" class="badge activo">Activo</span>
-            <button class="secondary" style="padding:7px 12px; font-size:0.85rem;" onclick="toggleEdicion()">Editar datos</button>
+        </div>
+
+        <!-- Columna Derecha: Resumen en Tiempo Real -->
+        <aside class="card summary-card">
+          <div class="summary-items">
+            <span>Total: <strong id="st-total">0</strong></span>
+            <span class="sep">|</span>
+            <span>Teclados: <strong id="st-tec">0</strong></span>
+            <span class="sep">|</span>
+            <span>Mouse: <strong id="st-mou">0</strong></span>
+            <span class="sep">|</span>
+            <span>Impresoras: <strong id="st-imp">0</strong></span>
+            <span class="sep">|</span>
+            <span>Monitores: <strong id="st-mon">0</strong></span>
+          </div>
+        </aside>
+
+      </div>
+
+      <!-- TAB 2: BASE DE DATOS (GOOGLE SHEETS) -->
+      <div id="tab-catalogo" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <div class="card-title" style="margin:0;">Catálogo de Códigos en Google Sheets</div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <select id="filtro-cat" style="width:210px;" onchange="cargarCatalogo()">
+              <option value="Todas">Todas las Categorías</option>
+              <option value="Teclados">Teclados (TEC)</option>
+              <option value="Mouse">Mouse (MOU)</option>
+              <option value="Impresoras">Impresoras (IMP)</option>
+              <option value="Monitores">Monitores (MON)</option>
+            </select>
+            <button class="btn btn-orange" onclick="imprimirPlanillaLote()">🖨 Planilla de Etiquetas</button>
+            <button class="btn btn-navy" onclick="cargarCatalogo()">↻ Sincronizar</button>
           </div>
         </div>
 
-        <div id="aviso-sin-datos" class="msg warn hidden">
-          Este código ya existe en tu Google Sheet, pero aún no tiene Marca/Modelo cargados. Puedes llenarlos directamente en el Sheet o con el botón <b>"Editar datos"</b>.
-        </div>
-
-        <!-- Datos de solo lectura -->
-        <div id="vista-datos">
-          <div class="ficha-grid">
-            <div class="dato-box"><span>Marca</span><strong id="f-marca">—</strong></div>
-            <div class="dato-box"><span>Modelo</span><strong id="f-modelo">—</strong></div>
-            <div class="dato-box"><span>Número de Serie</span><strong id="f-serie">—</strong></div>
-            <div class="dato-box"><span>Ubicación / Área</span><strong id="f-ubicacion">—</strong></div>
-            <div class="dato-box"><span>Asignado a</span><strong id="f-asignado">—</strong></div>
-            <div class="dato-box"><span>Observaciones</span><strong id="f-obs">—</strong></div>
-          </div>
-
-          <div class="barcode-preview">
-            <img id="f-barcode-img" alt="Código de barras" />
-          </div>
-          <div style="text-align:center; margin-top:10px;">
-            <a id="f-drive-link" href="#" target="_blank" style="color:#60a5fa; font-size:0.88rem; text-decoration:none;">Abrir imagen .PNG guardada en Google Drive ↗</a>
-          </div>
-        </div>
-
-        <!-- Formulario rápido por si deseas editar/asignar el código escaneado ahí mismo -->
-        <div id="form-edicion" class="hidden" style="margin-top:14px; background:#0b1120; padding:16px; border-radius:10px; border:1px solid var(--border);">
-          <h3 style="margin-bottom:12px;">Actualizar información en Google Sheets</h3>
-          <div class="ficha-grid">
-            <div><label>Marca</label><input type="text" id="ed-marca" /></div>
-            <div><label>Modelo</label><input type="text" id="ed-modelo" /></div>
-            <div><label>Número de Serie</label><input type="text" id="ed-serie" /></div>
-            <div>
-              <label>Estado</label>
-              <select id="ed-estado">
-                <option value="Activo">Activo</option>
-                <option value="En almacén">En almacén</option>
-                <option value="En reparación">En reparación</option>
-                <option value="Sin asignar">Sin asignar</option>
-                <option value="Baja">Baja</option>
-              </select>
-            </div>
-            <div><label>Ubicación / Área</label><input type="text" id="ed-ubicacion" /></div>
-            <div><label>Asignado a</label><input type="text" id="ed-asignado" /></div>
-          </div>
-          <div style="margin-top:12px;">
-            <label>Observaciones</label>
-            <textarea id="ed-obs" rows="2"></textarea>
-          </div>
-          <div style="display:flex; gap:10px; margin-top:14px;">
-            <button class="success" id="btn-guardar-ed" onclick="guardarEdicion()">Guardar en Sheet</button>
-            <button class="secondary" onclick="toggleEdicion()">Cancelar</button>
-          </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Etiqueta</th>
+                <th>Componente</th>
+                <th>N° Serie</th>
+                <th>Estado</th>
+                <th>Ubicación / Asignado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-body">
+              <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Cargando base de datos...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
-    </div>
 
-    <!-- VISTA 2: CATÁLOGO DE CÓDIGOS PRE-CARGADOS EN GOOGLE SHEETS -->
-    <div id="tab-catalogo" class="card hidden">
-      <div class="grid-stats">
-        <div class="stat-box"><span>Total Códigos</span><strong id="st-total">0</strong></div>
-        <div class="stat-box"><span>Teclados (TEC)</span><strong id="st-tec">0</strong></div>
-        <div class="stat-box"><span>Mouse (MOU)</span><strong id="st-mou">0</strong></div>
-        <div class="stat-box"><span>Impresoras (IMP)</span><strong id="st-imp">0</strong></div>
-        <div class="stat-box"><span>Monitores (MON)</span><strong id="st-mon">0</strong></div>
-      </div>
-
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-        <select id="filtro-cat" style="max-width:240px;" onchange="cargarCatalogo()">
-          <option value="Todas">Todas las Hojas</option>
-          <option value="Teclados">Teclados (TEC)</option>
-          <option value="Mouse">Mouse (MOU)</option>
-          <option value="Impresoras">Impresoras (IMP)</option>
-          <option value="Monitores">Monitores (MON)</option>
-        </select>
-        <button class="secondary" onclick="cargarCatalogo()">Sincronizar con Sheet</button>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Código de Barras</th>
-              <th>Componente</th>
-              <th>Serie</th>
-              <th>Estado</th>
-              <th>Ubicación / Asignado</th>
-              <th>Consultar</th>
-            </tr>
-          </thead>
-          <tbody id="tabla-body">
-            <tr><td colspan="7" style="text-align:center; color:var(--muted);">Cargando...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
+    </main>
   </div>
-</div>
 
-<script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwDvZIgLKeFeZfkgQueSV9jx56ELrR3w_yGpQu07uZll1KAinZZjaePpb7Uyr5urZYp/exec';
+  <script>
+    // =========================================================================
+    // CONEXIÓN CON TU BACKEND DE GOOGLE APPS SCRIPT
+    // =========================================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwDvZIgLKeFeZfkgQueSV9jx56ELrR3w_yGpQu07uZll1KAinZZjaePpb7Uyr5urZYp/exec';
 
-  let sesion = JSON.parse(localStorage.getItem('inv_ti_sesion') || 'null');
-  let html5QrCode = null;
-  let camaraActiva = false;
-  let equipoActual = null;
+    let sesion = JSON.parse(localStorage.getItem('ferre_inv_sesion') || 'null');
+    let html5QrCode = null;
+    let camaraActiva = false;
+    let equipoActual = null;
+    let cacheEquipos = [];
 
-  if (sesion && sesion.token) mostrarApp();
+    const SINGULAR = {
+      'Teclados': 'Teclado',
+      'Mouse': 'Mouse',
+      'Impresoras': 'Impresora',
+      'Monitores': 'Monitor'
+    };
 
-  async function api(payload) {
-    if (sesion && sesion.token) payload.token = sesion.token;
-    const resp = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    return await resp.json();
-  }
+    if (sesion && sesion.token) mostrarApp();
 
-  function alerta(id, texto, tipo = 'error') {
-    document.getElementById(id).innerHTML = texto ? `<div class="msg ${tipo}">${texto}</div>` : '';
-  }
-
-  // Sonido corto de confirmación al escanear un código con la cámara
-  function beep() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.1);
-    } catch (_) {}
-  }
-
-  // ── LOGIN ────────────────────────────────────────────────────
-  async function iniciarSesion() {
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-pass').value.trim();
-    const btn = document.getElementById('btn-login');
-
-    btn.disabled = true;
-    btn.textContent = 'Verificando...';
-    alerta('login-msg', '');
-
-    try {
-      const r = await api({ action: 'login', email, password });
-      if (!r.ok) return alerta('login-msg', r.error);
-      sesion = r;
-      localStorage.setItem('inv_ti_sesion', JSON.stringify(sesion));
-      mostrarApp();
-    } catch (e) {
-      alerta('login-msg', 'Error de conexión con Google Apps Script.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Entrar al Escáner';
-    }
-  }
-
-  function mostrarApp() {
-    document.getElementById('view-login').classList.add('hidden');
-    document.getElementById('view-app').classList.remove('hidden');
-    document.getElementById('user-info').textContent = `${sesion.nombre} (${sesion.rol.toUpperCase()})`;
-  }
-
-  function cerrarSesion() {
-    detenerCamara();
-    localStorage.removeItem('inv_ti_sesion');
-    location.reload();
-  }
-
-  function cambiarTab(tab, btnEl) {
-    document.getElementById('tab-escanear').classList.toggle('hidden', tab !== 'escanear');
-    document.getElementById('tab-catalogo').classList.toggle('hidden', tab !== 'catalogo');
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-    btnEl.classList.add('active');
-
-    if (tab !== 'escanear') detenerCamara();
-    if (tab === 'catalogo') cargarCatalogo();
-  }
-
-  // ── ESCÁNER Y CONSULTA EN TIEMPO REAL ────────────────────────
-  function toggleCamara() {
-    camaraActiva ? detenerCamara() : iniciarCamara();
-  }
-
-  function iniciarCamara() {
-    const readerEl = document.getElementById('reader');
-    readerEl.classList.remove('hidden');
-    document.getElementById('btn-camara').textContent = 'Detener Cámara';
-
-    html5QrCode = new Html5Qrcode('reader');
-    html5QrCode.start(
-      { facingMode: 'environment' },
-      { fps: 12, qrbox: { width: 280, height: 120 } },
-      (codigoDetectado) => {
-        beep();
-        document.getElementById('input-codigo').value = codigoDetectado;
-        detenerCamara();
-        consultarComponente(codigoDetectado);
-      },
-      () => {}
-    ).then(() => {
-      camaraActiva = true;
-    }).catch(() => {
-      alerta('scan-msg', 'No se pudo abrir la cámara. Abre el archivo mediante HTTPS o localhost (ej. Live Server / GitHub Pages).');
-      readerEl.classList.add('hidden');
-      document.getElementById('btn-camara').textContent = 'Escanear con Cámara';
-    });
-  }
-
-  function detenerCamara() {
-    if (html5QrCode && camaraActiva) {
-      html5QrCode.stop().then(() => { html5QrCode.clear(); camaraActiva = false; }).catch(() => {});
-    }
-    document.getElementById('reader').classList.add('hidden');
-    document.getElementById('btn-camara').textContent = 'Escanear con Cámara';
-  }
-
-  function buscarManual() {
-    const input = document.getElementById('input-codigo');
-    consultarComponente(input.value.trim());
-    input.select(); // Deja seleccionado para el siguiente disparo de pistola USB
-  }
-
-  async function consultarComponente(codigo) {
-    if (!codigo) return;
-    alerta('scan-msg', `Consultando ${codigo.toUpperCase()} en Google Sheets...`, 'ok');
-    document.getElementById('ficha-componente').classList.add('hidden');
-
-    try {
-      const r = await api({ action: 'buscar', codigo });
-      if (!r.ok) return alerta('scan-msg', r.error, 'error');
-
-      alerta('scan-msg', '');
-      renderFicha(r.equipo);
-    } catch (e) {
-      alerta('scan-msg', 'Error al conectar con la base de datos.');
-    }
-  }
-
-  function renderFicha(eq) {
-    equipoActual = eq;
-    document.getElementById('ficha-componente').classList.remove('hidden');
-    document.getElementById('form-edicion').classList.add('hidden');
-    document.getElementById('vista-datos').classList.remove('hidden');
-
-    document.getElementById('f-codigo').textContent    = eq.codigo;
-    document.getElementById('f-categoria').textContent = eq.categoria;
-    document.getElementById('f-marca').textContent     = eq.marca || 'Sin capturar';
-    document.getElementById('f-modelo').textContent    = eq.modelo || 'Sin capturar';
-    document.getElementById('f-serie').textContent     = eq.numero_serie || 'S/N';
-    document.getElementById('f-ubicacion').textContent = eq.ubicacion || 'Sin ubicación';
-    document.getElementById('f-asignado').textContent  = eq.asignado_a || 'Sin asignar';
-    document.getElementById('f-obs').textContent       = eq.observaciones || '—';
-
-    const badge = document.getElementById('f-estado');
-    badge.textContent = eq.estado || 'Sin asignar';
-    badge.className = 'badge ' + (eq.capturado ? 'activo' : 'vacio');
-
-    document.getElementById('aviso-sin-datos').classList.toggle('hidden', eq.capturado);
-    document.getElementById('f-barcode-img').src = eq.barcode_img;
-
-    const driveLink = document.getElementById('f-drive-link');
-    if (eq.png_drive_url) {
-      driveLink.href = eq.png_drive_url;
-      driveLink.classList.remove('hidden');
-    } else {
-      driveLink.classList.add('hidden');
-    }
-  }
-
-  // ── EDICIÓN OPCIONAL DE LA FILA EXISTENTE ────────────────────
-  function toggleEdicion() {
-    if (!equipoActual) return;
-    const form = document.getElementById('form-edicion');
-    const mostrando = !form.classList.contains('hidden');
-
-    if (mostrando) {
-      form.classList.add('hidden');
-      document.getElementById('vista-datos').classList.remove('hidden');
-    } else {
-      document.getElementById('ed-marca').value     = equipoActual.marca;
-      document.getElementById('ed-modelo').value    = equipoActual.modelo;
-      document.getElementById('ed-serie').value     = equipoActual.numero_serie;
-      document.getElementById('ed-estado').value    = equipoActual.estado || 'Activo';
-      document.getElementById('ed-ubicacion').value = equipoActual.ubicacion;
-      document.getElementById('ed-asignado').value  = equipoActual.asignado_a;
-      document.getElementById('ed-obs').value       = equipoActual.observaciones;
-      form.classList.remove('hidden');
-      document.getElementById('vista-datos').classList.add('hidden');
-    }
-  }
-
-  async function guardarEdicion() {
-    if (!equipoActual) return;
-    const btn = document.getElementById('btn-guardar-ed');
-    btn.disabled = true;
-    btn.textContent = 'Guardando...';
-
-    try {
-      const r = await api({
-        action:        'actualizar',
-        codigo:        equipoActual.codigo,
-        marca:         document.getElementById('ed-marca').value,
-        modelo:        document.getElementById('ed-modelo').value,
-        numero_serie:  document.getElementById('ed-serie').value,
-        estado:        document.getElementById('ed-estado').value,
-        ubicacion:     document.getElementById('ed-ubicacion').value,
-        asignado_a:    document.getElementById('ed-asignado').value,
-        observaciones: document.getElementById('ed-obs').value
+    async function api(payload) {
+      if (sesion && sesion.token) payload.token = sesion.token;
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
       });
-      if (!r.ok) return alert(r.error);
-      renderFicha(r.equipo);
-      alerta('scan-msg', r.mensaje, 'ok');
-    } catch (e) {
-      alert('Error al guardar cambios.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Guardar en Sheet';
+      return await resp.json();
     }
-  }
 
-  // ── CATÁLOGO DE CÓDIGOS CARGADOS EN EL SHEET ─────────────────
-  async function cargarCatalogo() {
-    const categoria = document.getElementById('filtro-cat').value;
-    const tbody = document.getElementById('tabla-body');
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Consultando hojas de Google Sheets...</td></tr>';
+    function alerta(id, texto, tipo = 'error') {
+      const el = document.getElementById(id);
+      el.innerHTML = texto ? `<div class="msg ${tipo}">${texto}</div>` : '';
+    }
 
-    try {
-      const r = await api({ action: 'listar', categoria });
-      if (!r.ok) return;
+    function beep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch (_) {}
+    }
 
-      document.getElementById('st-total').textContent = r.resumen.Total;
-      document.getElementById('st-tec').textContent   = r.resumen.Teclados;
-      document.getElementById('st-mou').textContent   = r.resumen.Mouse;
-      document.getElementById('st-imp').textContent   = r.resumen.Impresoras;
-      document.getElementById('st-mon').textContent   = r.resumen.Monitores;
+    // ── GENERADOR DE ETIQUETA PNG "GRUPO FERRECORRECAMINOS" ─────
+    function generarEtiquetaFerrePNG(eq) {
+      const tempCanvas = document.createElement('canvas');
+      JsBarcode(tempCanvas, eq.codigo, {
+        format: 'CODE128',
+        lineColor: '#000000',
+        background: '#ffffff',
+        width: 2.6,
+        height: 76,
+        displayValue: false,
+        margin: 6
+      });
 
-      if (!r.equipos.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">Ejecuta setup() en Apps Script para pre-cargar tus códigos.</td></tr>';
-        return;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(tempCanvas.width + 48, 390);
+      canvas.height = tempCanvas.height + 76;
+      const ctx = canvas.getContext('2d');
+
+      // Fondo blanco puro para lectura láser/cámara
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Encabezado corporativo
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 14px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`GRUPO FERRECORRECAMINOS • ${eq.codigo}`, canvas.width / 2, 26);
+
+      // Barras centradas
+      const x = (canvas.width - tempCanvas.width) / 2;
+      ctx.drawImage(tempCanvas, x, 34);
+
+      // Pie con Categoría + Marca/Modelo
+      const detalle = (eq.marca || eq.modelo)
+        ? `${eq.categoria} • ${eq.marca} ${eq.modelo}`.trim()
+        : `${eq.categoria} • Inventario Sistemas TI`;
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '13px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(detalle.slice(0, 44), canvas.width / 2, canvas.height - 14);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function descargarEtiquetaActual() {
+      const img = document.getElementById('f-barcode-png');
+      if (!img || !img.src || !equipoActual) return;
+      const a = document.createElement('a');
+      a.href = img.src;
+      a.download = `Ferrecorrecaminos_${equipoActual.codigo}.png`;
+      a.click();
+    }
+
+    function imprimirEtiquetaActual() {
+      const img = document.getElementById('f-barcode-png');
+      if (!img || !img.src) return;
+      const w = window.open('', '_blank', 'width=460,height=320');
+      w.document.write(`
+        <html><head><title>Etiqueta ${equipoActual ? equipoActual.codigo : ''}</title>
+        <style>
+          body { margin:0; display:flex; align-items:center; justify-content:center; height:100vh; }
+          img { max-width:94%; height:auto; border:1px solid #cbd5e1; border-radius:6px; padding:6px; }
+        </style></head>
+        <body onload="window.print(); window.close();"><img src="${img.src}"/></body></html>
+      `);
+      w.document.close();
+    }
+
+    // ── LOGIN Y SESIÓN ──────────────────────────────────────────
+    async function iniciarSesion() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-pass').value.trim();
+      const btn = document.getElementById('btn-login');
+
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+      alerta('login-msg', '');
+
+      try {
+        const r = await api({ action: 'login', email, password });
+        if (!r.ok) return alerta('login-msg', r.error);
+        sesion = r;
+        localStorage.setItem('ferre_inv_sesion', JSON.stringify(sesion));
+        mostrarApp();
+      } catch (e) {
+        alerta('login-msg', 'Error al conectar con Google Apps Script.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Sesión';
       }
-
-      tbody.innerHTML = r.equipos.map(eq => `
-        <tr>
-          <td><strong>${eq.codigo}</strong></td>
-          <td><img src="${eq.barcode_img}" alt="${eq.codigo}" style="height:44px; background:#fff; padding:2px; border-radius:4px;" /></td>
-          <td>${eq.capturado ? `${eq.marca} ${eq.modelo}` : '<span style="color:var(--muted); font-style:italic;">Disponible para llenar en Sheet</span>'}</td>
-          <td>${eq.numero_serie || '—'}</td>
-          <td><span class="badge ${eq.capturado ? 'activo' : 'vacio'}">${eq.estado}</span></td>
-          <td>${eq.ubicacion || '—'}<br><small style="color:var(--muted);">${eq.asignado_a || ''}</small></td>
-          <td><button class="secondary" style="padding:6px 12px; font-size:0.8rem;" onclick="irAEscanear('${eq.codigo}')">Ver Ficha</button></td>
-        </tr>
-      `).join('');
-    } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#fca5a5;">Error al consultar Google Sheets.</td></tr>';
     }
-  }
 
-  function irAEscanear(codigo) {
-    document.querySelectorAll('.tab-btn')[0].click();
-    document.getElementById('input-codigo').value = codigo;
-    consultarComponente(codigo);
-  }
+    function mostrarApp() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-app').classList.remove('hidden');
+      document.getElementById('user-info').textContent = `${sesion.nombre} • ${sesion.email}`;
+      actualizarResumenLateral();
+    }
 
-  async function descargarExcel() {
-    const r = await api({ action: 'export' });
-    if (!r.ok) return alert(r.error);
-    window.open(r.url, '_blank');
-  }
-</script>
+    function cerrarSesion() {
+      detenerCamara();
+      localStorage.removeItem('ferre_inv_sesion');
+      location.reload();
+    }
+
+    async function actualizarResumenLateral() {
+      try {
+        const r = await api({ action: 'listar', categoria: 'Todas' });
+        if (!r.ok) return;
+        llenarContadores(r.resumen);
+        cacheEquipos = r.equipos || [];
+      } catch (_) {}
+    }
+
+    function llenarContadores(resumen) {
+      if (!resumen) return;
+      document.getElementById('st-total').textContent = resumen.Total ?? 0;
+      document.getElementById('st-tec').textContent   = resumen.Teclados ?? 0;
+      document.getElementById('st-mou').textContent   = resumen.Mouse ?? 0;
+      document.getElementById('st-imp').textContent   = resumen.Impresoras ?? 0;
+      document.getElementById('st-mon').textContent   = resumen.Monitores ?? 0;
+    }
+
+    function cambiarTab(tab) {
+      document.getElementById('tab-escanear').classList.toggle('hidden', tab !== 'escanear');
+      document.getElementById('tab-catalogo').classList.toggle('hidden', tab !== 'catalogo');
+      document.getElementById('tabbtn-escanear').classList.toggle('active', tab === 'escanear');
+      document.getElementById('tabbtn-catalogo').classList.toggle('active', tab === 'catalogo');
+
+      if (tab !== 'escanear') detenerCamara();
+      if (tab === 'catalogo') cargarCatalogo();
+    }
+
+    // ── ESCÁNER CON CÁMARA Y LECTOR USB ─────────────────────────
+    function toggleCamara() {
+      camaraActiva ? detenerCamara() : iniciarCamara();
+    }
+
+    function iniciarCamara() {
+      const readerEl = document.getElementById('reader');
+      readerEl.classList.remove('hidden');
+      document.getElementById('btn-camara').innerHTML = '<span>⏹</span> Detener Cámara';
+
+      html5QrCode = new Html5Qrcode('reader');
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 12, qrbox: { width: 280, height: 120 } },
+        (decodedText) => {
+          beep();
+          document.getElementById('input-codigo').value = decodedText;
+          detenerCamara();
+          consultarComponente(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        camaraActiva = true;
+      }).catch(() => {
+        alerta('scan-msg', 'No se pudo activar la cámara. Abre el archivo desde HTTPS o localhost y otorga permisos.');
+        readerEl.classList.add('hidden');
+        document.getElementById('btn-camara').innerHTML = '<span>📷</span> Escanear con Cámara';
+      });
+    }
+
+    function detenerCamara() {
+      if (html5QrCode && camaraActiva) {
+        html5QrCode.stop().then(() => { html5QrCode.clear(); camaraActiva = false; }).catch(() => {});
+      }
+      document.getElementById('reader').classList.add('hidden');
+      document.getElementById('btn-camara').innerHTML = '<span>📷</span> Escanear con Cámara';
+    }
+
+    function buscarManual() {
+      const input = document.getElementById('input-codigo');
+      consultarComponente(input.value.trim());
+      input.select();
+    }
+
+    async function consultarComponente(codigo) {
+      if (!codigo) return;
+      alerta('scan-msg', `Consultando ${codigo.toUpperCase()}...`, 'ok');
+      document.getElementById('ficha-componente').classList.add('hidden');
+
+      try {
+        const r = await api({ action: 'buscar', codigo });
+        if (!r.ok) return alerta('scan-msg', r.error, 'error');
+        alerta('scan-msg', '');
+        mostrarFicha(r.equipo);
+      } catch (e) {
+        alerta('scan-msg', 'Error de comunicación con la base de datos.');
+      }
+    }
+
+    function claseEstado(estado, capturado) {
+      const e = String(estado || '').toLowerCase();
+      if (e === 'baja') return 'status-pill status-baja';
+      if (!capturado || e === 'sin asignar') return 'status-pill status-pendiente';
+      return 'status-pill status-activo';
+    }
+
+    function mostrarFicha(eq) {
+      equipoActual = eq;
+      document.getElementById('ficha-componente').classList.remove('hidden');
+      document.getElementById('form-edicion').classList.add('hidden');
+      document.getElementById('vista-datos').classList.remove('hidden');
+
+      const tipoSingular = SINGULAR[eq.categoria] || eq.categoria;
+      document.getElementById('f-titulo').textContent = `CÓDIGO: ${eq.codigo} • ${tipoSingular}`;
+
+      document.getElementById('f-marca').textContent     = eq.marca || 'Sin capturar';
+      document.getElementById('f-modelo').textContent    = eq.modelo || 'Sin capturar';
+      document.getElementById('f-serie').textContent     = eq.numero_serie || 'S/N';
+      document.getElementById('f-ubicacion').textContent = eq.ubicacion || 'Sin asignar';
+      document.getElementById('f-asignado').textContent  = eq.asignado_a || 'Sin asignar';
+      document.getElementById('f-obs').textContent       = eq.observaciones || 'Sin observaciones';
+
+      const pill = document.getElementById('f-estado');
+      pill.textContent = eq.estado || 'Sin asignar';
+      pill.className = claseEstado(eq.estado, eq.capturado);
+
+      document.getElementById('aviso-vacio').classList.toggle('hidden', Boolean(eq.capturado));
+      document.getElementById('f-barcode-png').src = generarEtiquetaFerrePNG(eq);
+    }
+
+    // ── EDICIÓN EN GOOGLE SHEETS DESDE LA FICHA ─────────────────
+    function toggleEdicion() {
+      if (!equipoActual) return;
+      const form = document.getElementById('form-edicion');
+      const abierto = !form.classList.contains('hidden');
+
+      if (abierto) {
+        form.classList.add('hidden');
+        document.getElementById('vista-datos').classList.remove('hidden');
+      } else {
+        document.getElementById('ed-marca').value     = equipoActual.marca || '';
+        document.getElementById('ed-modelo').value    = equipoActual.modelo || '';
+        document.getElementById('ed-serie').value     = equipoActual.numero_serie || '';
+        document.getElementById('ed-estado').value    = equipoActual.estado || 'Activo';
+        document.getElementById('ed-ubicacion').value = equipoActual.ubicacion || '';
+        document.getElementById('ed-asignado').value  = equipoActual.asignado_a || '';
+        document.getElementById('ed-obs').value       = equipoActual.observaciones || '';
+        form.classList.remove('hidden');
+        document.getElementById('vista-datos').classList.add('hidden');
+      }
+    }
+
+    async function guardarEdicion() {
+      if (!equipoActual) return;
+      const btn = document.getElementById('btn-guardar-ed');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const r = await api({
+          action:        'actualizar',
+          codigo:        equipoActual.codigo,
+          marca:         document.getElementById('ed-marca').value,
+          modelo:        document.getElementById('ed-modelo').value,
+          numero_serie:  document.getElementById('ed-serie').value,
+          estado:        document.getElementById('ed-estado').value,
+          ubicacion:     document.getElementById('ed-ubicacion').value,
+          asignado_a:    document.getElementById('ed-asignado').value,
+          observaciones: document.getElementById('ed-obs').value
+        });
+        if (!r.ok) return alert(r.error);
+        mostrarFicha(r.equipo);
+        alerta('scan-msg', r.mensaje, 'ok');
+      } catch (e) {
+        alert('Error al guardar en Google Sheets.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Cambios';
+      }
+    }
+
+    // ── CATÁLOGO E IMPRESIÓN EN LOTE ────────────────────────────
+    async function cargarCatalogo() {
+      const categoria = document.getElementById('filtro-cat').value;
+      const tbody = document.getElementById('tabla-body');
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">Sincronizando con Google Sheets...</td></tr>';
+
+      try {
+        const r = await api({ action: 'listar', categoria });
+        if (!r.ok) return;
+
+        llenarContadores(r.resumen);
+        cacheEquipos = r.equipos || [];
+
+        if (!cacheEquipos.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No hay códigos registrados. Ejecuta setup() en Apps Script.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = cacheEquipos.map((eq, idx) => {
+          const png = generarEtiquetaFerrePNG(eq);
+          return `
+            <tr>
+              <td><strong style="color:var(--navy);">${eq.codigo}</strong></td>
+              <td><img src="${png}" alt="${eq.codigo}" style="height:48px; border:1px solid var(--border); border-radius:4px;" /></td>
+              <td>${eq.capturado ? `<strong>${eq.marca}</strong> ${eq.modelo}` : '<span style="color:var(--text-muted); font-style:italic;">Disponible en Sheet</span>'}</td>
+              <td>${eq.numero_serie || '—'}</td>
+              <td><span class="${claseEstado(eq.estado, eq.capturado)}">${eq.estado}</span></td>
+              <td>${eq.ubicacion || '—'}<br><small style="color:var(--text-muted);">${eq.asignado_a || ''}</small></td>
+              <td>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem;" onclick="descargarDesdeTabla(${idx})">⬇ PNG</button>
+                  <button class="btn btn-navy" style="padding:5px 10px; font-size:0.78rem;" onclick="abrirEnEscaner('${eq.codigo}')">Ver</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--danger);">Error al cargar catálogo.</td></tr>';
+      }
+    }
+
+    function descargarDesdeTabla(idx) {
+      const eq = cacheEquipos[idx];
+      if (!eq) return;
+      const a = document.createElement('a');
+      a.href = generarEtiquetaFerrePNG(eq);
+      a.download = `Ferrecorrecaminos_${eq.codigo}.png`;
+      a.click();
+    }
+
+    function abrirEnEscaner(codigo) {
+      cambiarTab('escanear');
+      document.getElementById('input-codigo').value = codigo;
+      consultarComponente(codigo);
+    }
+
+    function imprimirPlanillaLote() {
+      if (!cacheEquipos.length) return alert('Primero carga los códigos en la lista.');
+      const items = cacheEquipos.map(eq => `<div class="lbl"><img src="${generarEtiquetaFerrePNG(eq)}"/></div>`).join('');
+      const w = window.open('', '_blank');
+      w.document.write(`
+        <html><head><title>Planilla Etiquetas — Grupo Ferrecorrecaminos</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 14px; background: #fff; }
+          .bar { margin-bottom: 14px; padding: 10px 14px; background: #f1f5f9; border-radius: 8px; display:flex; justify-content:space-between; align-items:center; }
+          .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+          .lbl { border: 1px dashed #94a3b8; border-radius: 6px; padding: 6px; page-break-inside: avoid; }
+          .lbl img { width: 100%; height: auto; display: block; }
+          @media print { .bar { display: none; } }
+        </style></head>
+        <body>
+          <div class="bar">
+            <strong>Grupo Ferrecorrecaminos — ${cacheEquipos.length} etiquetas listas</strong>
+            <button onclick="window.print()" style="padding:8px 16px; background:#162d4c; color:#fff; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Imprimir / Guardar PDF</button>
+          </div>
+          <div class="grid">${items}</div>
+        </body></html>
+      `);
+      w.document.close();
+    }
+
+    async function descargarExcel() {
+      const r = await api({ action: 'export' });
+      if (!r.ok) return alert(r.error);
+      window.open(r.url, '_blank');
+    }
+  </script>
 </body>
 </html>
