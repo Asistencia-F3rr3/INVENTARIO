@@ -94,7 +94,7 @@
     </div>
     <div style="margin-bottom: 16px;">
       <label>Contraseña</label>
-      <input type="password" id="login-pass" placeholder="••••••••" />
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') iniciarSesion()" />
     </div>
     <button id="btn-login" style="width: 100%;" onclick="iniciarSesion()">Entrar</button>
   </div>
@@ -148,6 +148,9 @@
             <p style="margin-bottom:8px;"><strong>Asignado a:</strong> <span id="res-asignado"></span></p>
             <p style="margin-bottom:8px;"><strong>Observaciones:</strong> <span id="res-obs"></span></p>
             <p style="font-size:0.8rem; color:var(--muted);">Registrado: <span id="res-fecha"></span></p>
+            <div id="res-foto-box" class="hidden" style="margin-top:10px;">
+              <a id="res-foto-link" href="#" target="_blank" style="color:#60a5fa; font-size:0.85rem;">Ver foto de evidencia</a>
+            </div>
           </div>
           <div>
             <div class="barcode-box" id="print-area-scan">
@@ -275,22 +278,21 @@
 
 <script>
   // =========================================================================
-  // PEGA AQUÍ LA URL DE IMPLEMENTACIÓN DE TU WEB APP DE GOOGLE APPS SCRIPT
+  // URL DE TU API EN GOOGLE APPS SCRIPT
   // =========================================================================
-  const API_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT_EXEC';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwDvZIgLKeFeZfkgQueSV9jx56ELrR3w_yGpQu07uZll1KAinZZjaePpb7Uyr5urZYp/exec';
 
   let sesion = JSON.parse(localStorage.getItem('inv_ti_sesion') || 'null');
   let html5QrCode = null;
   let camaraActiva = false;
 
-  // Inicializar vista si ya hay sesión guardada
   if (sesion && sesion.token) mostrarApp();
 
   async function api(payload) {
     if (sesion && sesion.token) payload.token = sesion.token;
     const resp = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Evita bloqueo CORS preflight en Apps Script
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
     });
     return await resp.json();
@@ -308,6 +310,7 @@
     const btn = document.getElementById('btn-login');
 
     btn.disabled = true;
+    btn.textContent = 'Verificando...';
     alerta('login-msg', '');
 
     try {
@@ -317,9 +320,10 @@
       localStorage.setItem('inv_ti_sesion', JSON.stringify(sesion));
       mostrarApp();
     } catch (e) {
-      alerta('login-msg', 'Error de conexión con Apps Script. Verifica tu API_URL.');
+      alerta('login-msg', 'No se pudo conectar con la API. Verifica que en la implementación de Apps Script "Usuarios con acceso" esté en "Cualquier persona".');
     } finally {
       btn.disabled = false;
+      btn.textContent = 'Entrar';
     }
   }
 
@@ -414,7 +418,6 @@
       document.getElementById('etiqueta-nueva').classList.remove('hidden');
       renderBarcode('svg-barcode-new', eq.codigo, `SISTEMAS TI • ${eq.categoria.toUpperCase()} (${eq.marca})`, 'lbl-new-meta');
 
-      // Limpiar campos principales para siguiente captura rápida
       document.getElementById('reg-serie').value = '';
       document.getElementById('reg-obs').value = '';
       fileInput.value = '';
@@ -452,8 +455,8 @@
       () => {}
     ).then(() => {
       camaraActiva = true;
-    }).catch(err => {
-      alerta('scan-msg', 'No se pudo acceder a la cámara. Verifica permisos HTTPS/navegador.');
+    }).catch(() => {
+      alerta('scan-msg', 'No se pudo acceder a la cámara. Asegúrate de abrir la página desde HTTPS o localhost y aceptar permisos.');
       readerEl.classList.add('hidden');
       document.getElementById('btn-camara').textContent = 'Activar Cámara';
     });
@@ -501,6 +504,14 @@
     document.getElementById('res-asignado').textContent = eq.asignado_a;
     document.getElementById('res-obs').textContent = eq.observaciones || '—';
     document.getElementById('res-fecha').textContent = `${eq.fecha_registro} por ${eq.registrado_por}`;
+
+    const fotoBox = document.getElementById('res-foto-box');
+    if (eq.foto_url && eq.foto_url.startsWith('http')) {
+      fotoBox.classList.remove('hidden');
+      document.getElementById('res-foto-link').href = eq.foto_url;
+    } else {
+      fotoBox.classList.add('hidden');
+    }
 
     renderBarcode('svg-barcode-scan', eq.codigo, `SISTEMAS TI • ${eq.marca} ${eq.modelo}`, 'lbl-scan-meta');
   }
@@ -555,7 +566,6 @@
     window.open(r.url, '_blank');
   }
 
-  // Compresión ligera de foto antes de enviar en Base64 a Drive
   function comprimirImagen(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
